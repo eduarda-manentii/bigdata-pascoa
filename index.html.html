@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Ovos de Páscoa 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #181b24;
+    --surface2: #1e222e;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f2f8;
+    --muted: #7a8098;
+    --accent: #e8a045;
+    --accent2: #5b8dee;
+    --accent3: #4dc89a;
+    --accent4: #e05c7a;
+    --font: 'Sora', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    padding: 32px 40px 24px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .header-left h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .header-left p {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: var(--mono);
+  }
+
+  .badge {
+    background: var(--accent);
+    color: #1a1000;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: var(--mono);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 16px 40px;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+  }
+
+  .filters label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-right: 4px;
+  }
+
+  select {
+    font-family: var(--font);
+    font-size: 12px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  select:hover { border-color: var(--accent); }
+
+  .main {
+    padding: 24px 40px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+  }
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -1px;
+    font-family: var(--mono);
+  }
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .main { padding: 16px 16px 32px; }
+    .filters { padding: 12px 16px; }
+    header { padding: 20px 16px 16px; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    overflow: hidden;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+    letter-spacing: -0.2px;
+  }
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    font-family: var(--mono);
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+  }
+
+  .heatmap {
+    display: grid;
+    gap: 3px;
+    overflow-x: auto;
+  }
+  .hm-cell {
+    height: 34px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 500;
+    cursor: default;
+    transition: transform 0.15s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 3px;
+  }
+  .hm-cell:hover { transform: scale(1.05); z-index: 2; position: relative; }
+  .hm-header {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--muted);
+    text-align: center;
+    padding: 4px 2px 6px;
+    font-weight: 500;
+  }
+  .hm-row-label {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+    display: flex;
+    align-items: center;
+    padding-right: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+
+  .top5-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .top5-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .rank-num {
+    font-size: 13px;
+    font-family: var(--mono);
+    font-weight: 600;
+    color: var(--muted);
+    min-width: 20px;
+    text-align: right;
+  }
+  .rank-num.gold { color: var(--accent); }
+  .rank-bar-wrap {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 28px;
+    overflow: hidden;
+    position: relative;
+  }
+  .rank-bar {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    transition: width 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .rank-val {
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+    min-width: 60px;
+    text-align: right;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .hm-legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .hm-legend-bar {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right, #4dc89a, #e8a045, #e05c7a);
+    max-width: 120px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>Pesquisa Ovos de Páscoa 2026</h1>
+    <p>Procon Tubarão/SC · Pesquisa realizada em 18 mar 2026 · 31 produtos · 9 estabelecimentos</p>
+  </div>
+  <span class="badge">Comparativo de Preços</span>
+</header>
+
+<div class="filters">
+  <label>Segmento:</label>
+  <select id="seg-filter" onchange="applyFilters()">
+    <option value="all">Todos os segmentos</option>
+    <option value="grande">Ovos grandes</option>
+    <option value="medio">Ovos médios</option>
+    <option value="barra">Barras 80g</option>
+    <option value="caixa">Caixas bombom</option>
+  </select>
+  <label style="margin-left:12px">Loja:</label>
+  <select id="loja-filter" onchange="applyFilters()">
+    <option value="all">Todas as lojas</option>
+  </select>
+  <label style="margin-left:12px">Ordenar ranking por:</label>
+  <select id="sort-filter" onchange="applyFilters()">
+    <option value="min">Menor preço</option>
+    <option value="max">Maior preço</option>
+    <option value="variacao">Maior variação</option>
+  </select>
+</div>
+
+<div class="main">
+
+  <div class="kpi-row" id="kpi-row"></div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-title">Ranking de preços por produto</div>
+      <div class="card-sub" id="bar-sub">min/máx por produto selecionado · clique para detalhes</div>
+      <div class="chart-wrap" style="height:420px"><canvas id="barChart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Distribuição por segmento</div>
+      <div class="card-sub">participação no total de registros com preço</div>
+      <div class="chart-wrap" style="height:220px"><canvas id="donutChart"></canvas></div>
+      <div class="legend-row" id="donut-legend" style="margin-top:16px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Comparação por loja — preço médio</div>
+    <div class="card-sub">média de todos os produtos disponíveis em cada estabelecimento</div>
+    <div class="chart-wrap" style="height:260px"><canvas id="lineChart"></canvas></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Mapa de calor — preços por produto × loja</div>
+      <div class="card-sub" id="hm-sub">verde = mais barato · laranja = médio · vermelho = mais caro · cinza = sem dado</div>
+      <div id="heatmap-container"></div>
+      <div class="hm-legend">
+        <span>mais barato</span>
+        <div class="hm-legend-bar"></div>
+        <span>mais caro</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 5 mercados mais baratos</div>
+      <div class="card-sub">baseado na média de preços disponíveis por loja</div>
+      <div class="top5-list" id="top5"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const LOJAS = ['Komprão','Angeloni','Menegaz','Fort Atacadista','Giassi','Líder Atacadista','Combo','Havan','Americanas'];
+
+const PRODUTOS_RAW = [
+  {nome:'Alpino 349,5g', seg:'grande', precos:[79.89,79.99,null,79.90,82.90,70.99,78.90,null,null]},
+  {nome:'Kit Kat 338g', seg:'grande', precos:[82.99,79.99,null,79.90,82.90,111.99,78.90,null,null]},
+  {nome:'Galak 199g', seg:'medio', precos:[57.89,56.99,null,57.90,59.90,53.89,56.90,null,null]},
+  {nome:'Prestígio 225g', seg:'medio', precos:[null,56.99,null,57.90,59.90,53.89,56.90,null,null]},
+  {nome:'Nestlé Classic 199g', seg:'medio', precos:[57.89,56.99,null,57.90,59.90,53.89,56.90,null,null]},
+  {nome:'Ferrero Rocher 225g', seg:'grande', precos:[114.89,114.99,null,119.89,114.98,112.99,110.90,139.99,114.99]},
+  {nome:'Garoto Talento 350g', seg:'grande', precos:[79.89,79.99,null,79.90,79.90,79.99,76.90,null,null]},
+  {nome:'Garoto Serenata 217,7g', seg:'medio', precos:[57.89,56.99,null,57.90,59.90,55.89,56.90,null,null]},
+  {nome:'Garoto Crocante 227g', seg:'medio', precos:[57.89,56.99,null,57.90,59.90,null,56.90,null,null]},
+  {nome:'Garoto Baton Leite 204g', seg:'medio', precos:[74.90,66.99,null,66.90,66.90,55.89,65.90,null,null]},
+  {nome:'Lacta ao Leite 157g', seg:'medio', precos:[49.90,56.99,65.90,49.90,56.98,51.99,51.98,69.99,54.99]},
+  {nome:'Lacta Oreo 239g', seg:'medio', precos:[null,58.99,69.98,51.90,56.98,61.99,53.98,69.99,56.99]},
+  {nome:'Lacta Favoritos 540g', seg:'grande', precos:[119.90,119.99,137.90,119.89,124.98,119.98,119.98,149.99,119.99]},
+  {nome:'Lacta Ouro Branco 359g', seg:'grande', precos:[77.90,82.99,94.90,74.90,82.98,84.99,77.98,99.99,79.99]},
+  {nome:'Lacta Bis Leite 305g', seg:'grande', precos:[75.90,80.99,91.98,72.90,80.98,82.99,75.98,99.99,77.99]},
+  {nome:'Lacta Sonho de Valsa 277g', seg:'grande', precos:[null,58.99,69.98,51.90,58.98,61.99,53.98,69.99,56.99]},
+  {nome:'Lacta Laka 162g', seg:'medio', precos:[51.90,56.99,65.99,49.90,56.98,59.99,51.98,69.99,54.99]},
+  {nome:'Lacta Diamante Negro 163g', seg:'medio', precos:[51.90,56.99,65.98,49.90,56.98,59.99,51.98,69.99,54.99]},
+  {nome:'Lacta Diamante+Laka 494g', seg:'grande', precos:[119.90,124.99,137.90,119.89,124.98,119.98,119.98,149.99,119.99]},
+  {nome:'Lacta Barbie 166g', seg:'grande', precos:[87.90,93.99,105.90,87.89,93.98,94.99,87.98,114.99,89.99]},
+  {nome:'Lacta HotWheels 166g', seg:'grande', precos:[87.90,93.99,105.90,87.89,89.98,94.99,87.98,114.99,89.99]},
+  {nome:'Kinder 150g', seg:'grande', precos:[104.89,104.99,105.98,109.89,104.98,104.99,102.98,124.99,104.99]},
+  {nome:'Kinder 100g', seg:'grande', precos:[79.90,84.90,null,84.90,84.88,84.99,82.98,99.99,84.99]},
+  {nome:'Barra Nestlé 80g', seg:'barra', precos:[6.99,10.99,9.98,8.49,7.98,9.19,9.28,9.99,9.99]},
+  {nome:'Barra Lacta 80g', seg:'barra', precos:[8.49,9.49,9.98,8.49,8.08,7.89,7.48,null,8.99]},
+  {nome:'Barra Garoto 80g', seg:'barra', precos:[6.99,8.59,null,6.98,8.58,5.89,6.48,7.99,8.99]},
+  {nome:'Caixa Nestlé 251g', seg:'caixa', precos:[12.99,14.99,17.98,14.75,19.98,13.99,19.28,14.99,19.99]},
+  {nome:'Caixa Lacta 250,6g', seg:'caixa', precos:[17.89,14.99,17.98,13.98,19.38,16.99,18.38,19.99,20.99]},
+  {nome:'Caixa Garoto 250g', seg:'caixa', precos:[15.99,14.99,16.99,14.75,18.90,12.88,17.90,18.99,18.99]},
+  {nome:'Bis 100,8g', seg:'barra', precos:[5.79,6.99,6.99,5.78,6.28,6.49,6.48,8.99,8.49]},
+];
+
+const SEG_COLORS = {
+  grande: '#5b8dee',
+  medio:  '#4dc89a',
+  barra:  '#e8a045',
+  caixa:  '#e05c7a'
+};
+const SEG_LABELS = {
+  grande: 'Ovos grandes',
+  medio:  'Ovos médios',
+  barra:  'Barras 80g',
+  caixa:  'Caixas bombom'
+};
+
+let filteredProdutos = [...PRODUTOS_RAW];
+let barChartInst, donutChartInst, lineChartInst;
+
+function getFiltered() {
+  const seg = document.getElementById('seg-filter').value;
+  const loja = document.getElementById('loja-filter').value;
+  let prods = PRODUTOS_RAW.map(p => {
+    let precos = [...p.precos];
+    if (loja !== 'all') {
+      const idx = LOJAS.indexOf(loja);
+      precos = precos.map((v,i) => i === idx ? v : null);
+    }
+    return { ...p, precos };
+  });
+  if (seg !== 'all') prods = prods.filter(p => p.seg === seg);
+  return prods;
+}
+
+function validPrices(precos) { return precos.filter(v => v !== null && v > 0); }
+
+function applyFilters() {
+  filteredProdutos = getFiltered();
+  renderKPIs();
+  renderBar();
+  renderDonut();
+  renderLine();
+  renderHeatmap();
+  renderTop5();
+}
+
+function renderKPIs() {
+  const allPrices = filteredProdutos.flatMap(p => validPrices(p.precos));
+  if (!allPrices.length) {
+    document.getElementById('kpi-row').innerHTML = `<div class="kpi"><div class="kpi-label">Sem dados</div><div class="kpi-value" style="font-size:16px;color:var(--muted)">—</div></div>`;
+    return;
+  }
+  const minP = Math.min(...allPrices);
+  const maxP = Math.max(...allPrices);
+  const avg = allPrices.reduce((a,b)=>a+b,0)/allPrices.length;
+
+  const variations = filteredProdutos.map(p => {
+    const vp = validPrices(p.precos);
+    if (vp.length < 2) return 0;
+    return ((Math.max(...vp) - Math.min(...vp)) / Math.min(...vp)) * 100;
+  });
+  const maxVar = Math.max(...variations);
+
+  const lojaCounts = LOJAS.map((l,i) => filteredProdutos.filter(p => p.precos[i] !== null).length);
+  const bestLoja = LOJAS[lojaCounts.indexOf(Math.max(...lojaCounts))];
+
+  document.getElementById('kpi-row').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Menor preço</div><div class="kpi-value">R$${minP.toFixed(2)}</div><div class="kpi-sub">menor valor encontrado</div></div>
+    <div class="kpi"><div class="kpi-label">Maior preço</div><div class="kpi-value" style="color:#e05c7a">R$${maxP.toFixed(2)}</div><div class="kpi-sub">maior valor encontrado</div></div>
+    <div class="kpi"><div class="kpi-label">Preço médio</div><div class="kpi-value" style="color:#5b8dee">R$${avg.toFixed(2)}</div><div class="kpi-sub">média geral</div></div>
+    <div class="kpi"><div class="kpi-label">Maior variação</div><div class="kpi-value" style="color:#4dc89a">${maxVar.toFixed(0)}%</div><div class="kpi-sub">mesmo produto entre lojas</div></div>
+    <div class="kpi"><div class="kpi-label">Produtos</div><div class="kpi-value" style="color:#e8a045">${filteredProdutos.length}</div><div class="kpi-sub">no filtro atual</div></div>
+  `;
+}
+
+function renderBar() {
+  const sort = document.getElementById('sort-filter').value;
+  let prods = filteredProdutos.map(p => {
+    const vp = validPrices(p.precos);
+    return {
+      nome: p.nome,
+      seg: p.seg,
+      min: vp.length ? Math.min(...vp) : 0,
+      max: vp.length ? Math.max(...vp) : 0,
+      variacao: vp.length > 1 ? Math.max(...vp) - Math.min(...vp) : 0
+    };
+  });
+  if (sort === 'min') prods.sort((a,b) => a.min - b.min);
+  else if (sort === 'max') prods.sort((a,b) => b.max - a.max);
+  else prods.sort((a,b) => b.variacao - a.variacao);
+
+  const maxShow = 15;
+  prods = prods.slice(0, maxShow);
+
+  const labels = prods.map(p => p.nome.length > 22 ? p.nome.substring(0,20)+'…' : p.nome);
+  const bgColors = prods.map(p => SEG_COLORS[p.seg] + 'aa');
+  const borderColors = prods.map(p => SEG_COLORS[p.seg]);
+  const wrapH = Math.max(300, prods.length * 34 + 60);
+  document.querySelector('#barChart').parentElement.style.height = wrapH + 'px';
+
+  if (barChartInst) barChartInst.destroy();
+  barChartInst = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Mínimo',
+          data: prods.map(p => p.min),
+          backgroundColor: prods.map(p => SEG_COLORS[p.seg] + '55'),
+          borderColor: prods.map(p => SEG_COLORS[p.seg]),
+          borderWidth: 1.5,
+          borderRadius: 3,
+        },
+        {
+          label: 'Máximo',
+          data: prods.map(p => p.max),
+          backgroundColor: prods.map(p => SEG_COLORS[p.seg] + 'cc'),
+          borderColor: prods.map(p => SEG_COLORS[p.seg]),
+          borderWidth: 1.5,
+          borderRadius: 3,
+        }
+      ]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e222e',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          titleColor: '#f0f2f8',
+          bodyColor: '#7a8098',
+          callbacks: {
+            label: ctx => ` R$ ${ctx.parsed.x.toFixed(2)}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7a8098', font: { family: 'DM Mono', size: 10 }, callback: v => 'R$'+v },
+        },
+        y: {
+          grid: { display: false },
+          ticks: { color: '#b0b8cc', font: { family: 'DM Mono', size: 10 } }
+        }
+      }
+    }
+  });
+}
+
+function renderDonut() {
+  const segs = ['grande','medio','barra','caixa'];
+  const counts = segs.map(s => filteredProdutos.filter(p => p.seg === s).flatMap(p => validPrices(p.precos)).length);
+  const total = counts.reduce((a,b)=>a+b,0);
+
+  const legend = document.getElementById('donut-legend');
+  legend.innerHTML = segs.map((s,i) => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${SEG_COLORS[s]}"></div>
+      ${SEG_LABELS[s]} · ${total ? Math.round(counts[i]/total*100) : 0}%
+    </div>
+  `).join('');
+
+  if (donutChartInst) donutChartInst.destroy();
+  donutChartInst = new Chart(document.getElementById('donutChart'), {
+    type: 'doughnut',
+    data: {
+      labels: segs.map(s => SEG_LABELS[s]),
+      datasets: [{
+        data: counts,
+        backgroundColor: segs.map(s => SEG_COLORS[s]),
+        borderColor: '#181b24',
+        borderWidth: 3,
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '68%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e222e',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          titleColor: '#f0f2f8',
+          bodyColor: '#7a8098',
+          callbacks: {
+            label: ctx => ` ${ctx.parsed} registros com preço`
+          }
+        }
+      }
+    }
+  });
+}
+
+function renderLine() {
+  const lojaMedias = LOJAS.map((l, li) => {
+    const precos = filteredProdutos.map(p => p.precos[li]).filter(v => v !== null);
+    return precos.length ? precos.reduce((a,b)=>a+b,0)/precos.length : null;
+  });
+
+  const validMedias = lojaMedias.filter(x => x !== null);
+  const lMin = validMedias.length ? Math.min(...validMedias) : 0;
+  const lMax = validMedias.length ? Math.max(...validMedias) : 1;
+  const lRange = lMax - lMin || 1;
+  const barBg = lojaMedias.map(v => {
+    if (v === null) return 'rgba(255,255,255,0.05)';
+    const t = (v - lMin) / lRange;
+    return t < 0.33 ? '#4dc89a99' : t < 0.66 ? '#e8a04599' : '#e05c7a99';
+  });
+  const barBorder = lojaMedias.map(v => {
+    if (v === null) return 'transparent';
+    const t = (v - lMin) / lRange;
+    return t < 0.33 ? '#4dc89a' : t < 0.66 ? '#e8a045' : '#e05c7a';
+  });
+
+  if (lineChartInst) lineChartInst.destroy();
+  lineChartInst = new Chart(document.getElementById('lineChart'), {
+    type: 'bar',
+    data: {
+      labels: LOJAS,
+      datasets: [{
+        label: 'Preço médio',
+        data: lojaMedias,
+        backgroundColor: barBg,
+        borderColor: barBorder,
+        borderWidth: 1.5,
+        borderRadius: 5,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e222e',
+          borderColor: 'rgba(255,255,255,0.1)',
+          borderWidth: 1,
+          titleColor: '#f0f2f8',
+          bodyColor: '#7a8098',
+          callbacks: {
+            label: ctx => ctx.parsed.y !== null ? ` Média: R$ ${ctx.parsed.y.toFixed(2)}` : ' Sem dados'
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: '#7a8098', font: { family: 'DM Mono', size: 10 }, maxRotation: 30 }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7a8098', font: { family: 'DM Mono', size: 10 }, callback: v => 'R$'+v.toFixed(0) }
+        }
+      }
+    }
+  });
+}
+
+function heatColor(t) {
+  if (t < 0.5) {
+    const r = Math.round(77 + (232-77)*t*2);
+    const g = Math.round(200 + (160-200)*t*2);
+    const b = Math.round(154 + (69-154)*t*2);
+    return `rgb(${r},${g},${b})`;
+  } else {
+    const tt = (t-0.5)*2;
+    const r = Math.round(232 + (224-232)*tt);
+    const g = Math.round(160 + (92-160)*tt);
+    const b = Math.round(69 + (122-69)*tt);
+    return `rgb(${r},${g},${b})`;
+  }
+}
+
+function renderHeatmap() {
+  const container = document.getElementById('heatmap-container');
+  const prods = filteredProdutos.slice(0, 20);
+  const colW = 56, labelW = 144, rowH = 34;
+  const cols = LOJAS.length;
+
+  let html = `<div style="overflow-x:auto">`;
+  html += `<div style="display:grid;grid-template-columns:${labelW}px ${LOJAS.map(()=>colW+'px').join(' ')};min-width:${labelW+cols*colW}px;gap:2px">`;
+  html += `<div></div>` + LOJAS.map(l => `<div class="hm-header" style="font-size:9px">${l.replace(/ /g,'<br>')}</div>`).join('');
+
+  prods.forEach(p => {
+    const vp = validPrices(p.precos);
+    const pMin = vp.length ? Math.min(...vp) : 0;
+    const pMax = vp.length ? Math.max(...vp) : 0;
+    const range = pMax - pMin || 1;
+
+    html += `<div class="hm-row-label" title="${p.nome}" style="height:${rowH}px">${p.nome}</div>`;
+    p.precos.forEach(v => {
+      if (v === null) {
+        html += `<div class="hm-cell" style="background:rgba(255,255,255,0.04);color:#444;font-size:9px">—</div>`;
+      } else {
+        const t = (v - pMin) / range;
+        const bg = heatColor(t);
+        const textColor = t > 0.45 ? '#fff' : '#0f1a10';
+        html += `<div class="hm-cell" style="background:${bg};color:${textColor}" title="R$ ${v.toFixed(2)}">R$${v.toFixed(0)}</div>`;
+      }
+    });
+  });
+
+  html += `</div></div>`;
+  container.innerHTML = html;
+}
+
+function renderTop5() {
+  const lojaMedias = LOJAS.map((l, li) => {
+    const precos = filteredProdutos.map(p => p.precos[li]).filter(v => v !== null);
+    return { loja: l, media: precos.length ? precos.reduce((a,b)=>a+b,0)/precos.length : null, count: precos.length };
+  }).filter(l => l.media !== null);
+
+  lojaMedias.sort((a,b) => a.media - b.media);
+  const top5 = lojaMedias.slice(0,5);
+  const maxVal = Math.max(...top5.map(l => l.media));
+
+  const barColors = ['#4dc89a','#5b8dee','#e8a045','#7a8098','#e05c7a'];
+  document.getElementById('top5').innerHTML = top5.map((l,i) => `
+    <div class="top5-item">
+      <div class="rank-num ${i===0?'gold':''}">${i+1}</div>
+      <div class="rank-bar-wrap">
+        <div class="rank-bar" style="width:${Math.round(l.media/maxVal*100)}%;background:${barColors[i]}22;border-left:3px solid ${barColors[i]}">
+          <span style="color:${barColors[i]};font-size:11px;font-family:'DM Mono'">${l.loja}</span>
+        </div>
+      </div>
+      <div class="rank-val">R$${l.media.toFixed(2)}</div>
+    </div>
+  `).join('');
+}
+
+function init() {
+  const lojaSelect = document.getElementById('loja-filter');
+  LOJAS.forEach(l => {
+    const opt = document.createElement('option');
+    opt.value = l; opt.textContent = l;
+    lojaSelect.appendChild(opt);
+  });
+  applyFilters();
+}
+
+init();
+</script>
+</body>
+</html>
